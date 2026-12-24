@@ -1,6 +1,6 @@
 # `if` / `else if` / `else`
 
-Use `if`, `else if`, and `else` to make decisions in plain English.
+Use `if`, `else if`, and `else` for conditional branching.
 
 ## Multi-Line Branching
 
@@ -18,7 +18,7 @@ if score >= 90 {
 
 ## Single-Line `if ... else` Expression
 
-Replaces cryptic `? :` ternary operators:
+Single-line conditional expression:
 
 ```jam
 set age = 20

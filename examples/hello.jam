@@ -1,4 +1,4 @@
-// examples/hello.jam — Complete Beginner-Friendly Xiaolang Showcase
+// examples/hello.jam — Xiaolang Language Showcase
 // Run with: xiao run examples/hello.jam
 
 fixed appName: text = "Xiaolang"

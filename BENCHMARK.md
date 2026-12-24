@@ -56,7 +56,7 @@ It prints an aligned summary table with latency (`ms`) and throughput (`ops/s`) 
 
 | Capability | Xiaolang (`.jam`) | Java (Spring Boot) | Go (Gin + GORM) | Python (FastAPI) | TypeScript (NestJS) | Rust (Axum) | C# (.NET 8) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Zero-Jargon Plain-English Syntax** | Built-in | No | No | Partial | No | No | No |
+| **Readable Syntax** | Built-in | No | No | Partial | No | No | No |
 | **Single-Binary App / Bundle (`xiao build --bundle`)** | Yes | No (needs JVM) | Yes | No (needs Python/`venv`) | No (needs Node/`node_modules`) | Yes | Optional AOT |
 | **Generics, Overloading & Variadic `many`** | Built-in | Built-in | Generics only (no overload) | Dynamic (`*args`) | Generics + Overloads | Generics (no overload) | Built-in |
 | **Channels (`channel`) & Scope `cleanup`** | Built-in (`channel`, `cleanup`) | `BlockingQueue` + `try-with-resources` | `chan` + `defer` | `queue.Queue` + `with` | `AsyncGenerator` | `mpsc` + `Drop` | `Channel<T>` + `using` |
@@ -117,7 +117,7 @@ function createOrder(@Body @Valid order: CreateOrderDto) {
 - **Raw Execution & Concurrency Scale:** Go compiles to native machine code with an M:N goroutine scheduler capable of handling hundreds of thousands of lightweight concurrent connections with very low memory overhead.
 
 **Where Xiaolang Wins:**
-- **True OOP & Design Patterns:** Go lacks `class`, `extends`, `abstract class`, `override`, `private`/`protected`, and constructors. Xiaolang supports full OOP cleanly while keeping syntax beginner-friendly.
+- **True OOP & Design Patterns:** Go lacks `class`, `extends`, `abstract class`, `override`, `private`/`protected`, and constructors. Xiaolang supports full OOP cleanly.
 - **Clean Error Handling:** Instead of repeating `if err != nil { return err }` on every call, Xiaolang supports typed `try { ... } catch DatabaseError as err { ... } finally { ... }` plus global `server.onError(...)`.
 - **Batteries-Included API Layer:** Go's `net/http` requires third-party routers, validators, ORM, Swagger generators, JWT libs, and cron libraries. Xiaolang includes `@Get`, `@Valid`, `database.from(...)`, `/docs`, `security.*`, and `@Schedule` out of the box.
 
@@ -131,7 +131,7 @@ function createOrder(@Body @Valid order: CreateOrderDto) {
 **Where Xiaolang Wins:**
 - **No Environment Hell:** Python requires `python`, `pip`, `venv`/`poetry`/`uv`, and external ASGI servers (`uvicorn`/`gunicorn`) plus separate workers (`celery` + `redis`). Xiaolang runs from a single standalone binary with built-in HTTP server, `job.*` queue, and `cache.*`.
 - **Real OOP Encapsulation & Immutability:** Python's `_private` is only a naming convention and constants are uppercase conventions. Xiaolang enforces `private`, `protected`, and `fixed` at runtime.
-- **Readable Control Flow for Beginners:** `for i from 1 to 5` and `if score >= 80 { ... } else { ... }` avoid off-by-one `range(1, 6)` confusion and whitespace-indentation bugs.
+- **Clear Control Flow:** `for i from 1 to 5` and `if score >= 80 { ... } else { ... }` avoid off-by-one `range(1, 6)` confusion and whitespace-indentation bugs.
 
 ---
 
@@ -143,7 +143,7 @@ function createOrder(@Body @Valid order: CreateOrderDto) {
 **Where Xiaolang Wins:**
 - **Financial & Numeric Precision:** JavaScript/TypeScript has only IEEE-754 `number` (`0.1 + 0.2 === 0.30000000000000004`). Xiaolang separates `number` (64-bit int), `decimal` (64-bit float), and **`bigDecimal`** (exact base-10 arithmetic: `bigDecimal.of("0.1") + bigDecimal.of("0.2") == bigDecimal.of("0.3")`).
 - **Zero `node_modules` Bloat & Zero Build Step:** No `tsconfig.json`, no `webpack`/`tsc` transpile step, no 500 MB `node_modules` folder.
-- **Same Modern Ergonomics:** Xiaolang supports `?.`, `??`, destructuring (`set { name, email } = user`), and arrow lambdas (`x => x * 2`), plus plain-English `maybe ... or ...`.
+- **Same Modern Ergonomics:** Xiaolang supports `?.`, `??`, destructuring (`set { name, email } = user`), and arrow lambdas (`x => x * 2`), plus `maybe ... or ...`.
 
 ---
 
@@ -153,7 +153,7 @@ function createOrder(@Body @Valid order: CreateOrderDto) {
 - **Maximum Performance & Zero-GC Predictability:** Native machine code, zero garbage collection pauses, microsecond tail latency. (Xiaolang's own VM is written in Rust for memory safety.)
 
 **Where Xiaolang Wins:**
-- **Developer Velocity & Beginner Accessibility:** Rust requires mastering lifetimes (`'a`), borrow checker rules, `Pin`, `Send + Sync`, and `Arc<Mutex<T>>`. Xiaolang uses automatic Garbage Collection with safe references so business developers can ship APIs in minutes without fighting the compiler.
+- **Developer Velocity:** Rust requires mastering lifetimes (`'a`), borrow checker rules, `Pin`, `Send + Sync`, and `Arc<Mutex<T>>`. Xiaolang uses automatic Garbage Collection with safe references so business developers can ship APIs in minutes without fighting the compiler.
 - **Compile & Iteration Speed:** Instant startup with `xiao run` and `xiao dev` hot reload, compared to Rust's heavy link times.
 
 ---

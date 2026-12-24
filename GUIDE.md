@@ -1,6 +1,6 @@
-# Beginner's Guide to Xiaolang (`.jam`)
+# Xiaolang Quick Start Guide (`.jam`)
 
-Welcome to **Xiaolang**! Every keyword and data type uses plain, everyday English so anyone can read and write code naturally.
+Welcome to **Xiaolang**! Every keyword and data type is designed to be clear and consistent.
 
 ---
 
@@ -104,8 +104,8 @@ server.listen(8080)
 | If you write... | Use this in Xiaolang | Why |
 | :--- | :--- | :--- |
 | `fn greet()` | `function greet()` | Full English word |
-| `let x = 1` / `var x = 1` | `set x = 1` | Plain English for variables |
-| `const PI = 3.14` | `fixed PI = 3.14` | Plain English for constants |
+| `let x = 1` / `var x = 1` | `set x = 1` | Use `set` for variables |
+| `const PI = 3.14` | `fixed PI = 3.14` | Use `fixed` for constants |
 | `otherwise` | `else` | Shorter, familiar English word |
 | `new User()` | `make User()` | Clear creation verb |
 | `on error as err` | `catch err` or `catch JsonError as err` | Concise catch with optional typed matching |

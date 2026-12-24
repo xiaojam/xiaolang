@@ -1,8 +1,8 @@
 # Safe Navigation (`maybe`, `?.`, `??`, `or`)
 
-Xiaolang supports both **plain-English safe navigation** (`maybe ... or ...`) and **concise operators** (`?.`, `??`).
+Xiaolang supports both **safe navigation** (`maybe ... or ...`) and **short operators** (`?.`, `??`).
 
-## Plain-English `maybe` + `or`
+## Safe Navigation (`maybe` + `or`)
 
 Safely traverse nested properties without crashing if any intermediate object is `null`:
 

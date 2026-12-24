@@ -1,6 +1,6 @@
 # Date, Time & Durations
 
-Xiaolang provides immutable, `java.time`-style date and time types alongside plain-English duration literals.
+Xiaolang provides immutable, `java.time`-style date and time types alongside duration literals.
 
 ## Available Types & Factories
 

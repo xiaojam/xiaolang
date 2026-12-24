@@ -1,10 +1,8 @@
-# Xiaolang v1.0.0 Reference Documentation
+# Xiaolang Reference Documentation
 
-## 1. CLI Commands & Cross-Shell Flags
+## 1. CLI Commands & Flags
 
-Every primary command uses a full, readable English word with a single-letter alias for fast typing:
-
-| Command | Alias | Description |
+| Command | Flag | Description |
 | :--- | :---: | :--- |
 | `xiao run <file.jam>` | `-r` | Auto-loads config & `.jamc` cache and runs `<file.jam>`. |
 | `xiao dev [entry.jam]` | `-d` | Hot-reloading dev server watching `.jam`, `.env`, and `config/app*.yml`. |
@@ -13,13 +11,13 @@ Every primary command uses a full, readable English word with a single-letter al
 | `xiao format <file.jam>` | `-f` | Formats `.jam` files cleanly (string- and comment-aware). |
 | `xiao lint [path]` | `-n` | Runs static analysis checks. |
 | `xiao build [--native\|--bundle] <file.jam>` | `-b` | Compiles `.jamc`, native launcher, or standalone single-exe bundle. |
-| `xiao clean [install [--skip-tests]]` | `-c` | Cleans `.jamc` caches (or runs clean + install + check + test). |
+| `xiao clean [-i] [--skip-tests]` | `-c` | Cleans `.jamc` caches (add `-i` for clean + install). |
 | `xiao list` | `-l` | Lists workspace `.jam` files, `[dependencies]`, and `[plugins]`. |
 | `xiao update` | `-u` | Restores/updates packages from `xiao.toml`. |
 | `xiao doctor` | `-o` | Checks `xiao`, `git`, `xiao.toml`, and config health. |
 | `xiao init <name> [--template <t>]` | — | Scaffolds `basic`, `rest-api`, `redis-api`, `worker`, or `microservice`. |
 | `xiao get [<lang>] <repo[@ver]>` / `add` | — | Installs a `.jam` package or cross-language WASM plugin. |
-| `xiao install` / `remove <repo>` | — | Restores or removes packages in `.xiao_packages/`. |
+| `xiao install` / `remove <repo>` | `-i` | Restores or removes packages in `.xiao_packages/`. |
 | `xiao migrate <up\|down\|status> [db]` | — | Applies or reverts SQL migrations. |
 | `xiao dockerfile` / `lsp` / `repl` | — | Generates Dockerfile, starts LSP, or opens interactive REPL. |
 | `xiao version` / `help` | `-v` / `-h` | Prints CLI version or command help. |
@@ -338,7 +336,7 @@ fixed page = UserRepository.findPage(1, 10, { sortBy: "name", order: "asc" })
 
 ---
 
-## 18. Human-Friendly Single-Line Syntax
+## 18. Single-Line Syntax
 
 - **Safe Navigation (`maybe` + `or`):**
   ```jam

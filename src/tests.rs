@@ -1413,7 +1413,7 @@ fn test_nan_boxing_constant_folding_jamc_and_radix_router() {
     assert_eq!(params.get("orderId").map(String::as_str), Some("99"));
     assert!(router.lookup("GET", "/users/42/orders/99").is_some());
 
-    // 5. Reject :param syntax with plain-English hint
+    // 5. Reject :param syntax with clear hint
     let bad_route = eval_jam(
         r#"
         @Get("/users/:id")

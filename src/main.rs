@@ -58,7 +58,7 @@ use vm::VM;
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
-const VERSION: &str = "1.0.0";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const BUNDLE_MAGIC: &[u8; 8] = b"XIAOBUND";
 
@@ -86,6 +86,7 @@ pub fn normalize_command(raw: &str) -> String {
         "dev" | "-d" => "dev",
         "run" | "-r" => "run",
         "doctor" | "-o" => "doctor",
+        "install" | "-i" => "install",
         other => other,
     }
     .to_string()
@@ -179,7 +180,7 @@ fn main() {
 
     match parsed.command.as_str() {
         "version" => {
-            println!("Xiaolang v{} (Human-Friendly Edition)", VERSION);
+            println!("Xiaolang v{}", VERSION);
         }
         "help" => {
             print_usage();
@@ -1011,7 +1012,7 @@ fn run_clean_command(positional: &[String]) {
     }
     println!("Cleaned {} bytecode cache (.jamc) file(s).", removed);
 
-    let do_install = positional.iter().any(|a| a == "install");
+    let do_install = positional.iter().any(|a| a == "-i" || a == "--install" || a == "install");
     let skip_tests = positional.iter().any(|a| a == "--skip-tests");
     if do_install {
         let _ = config::load_all();
@@ -1071,29 +1072,29 @@ fn read_source(path: &str) -> String {
 fn print_usage() {
     eprintln!("Xiaolang v{} CLI", VERSION);
     eprintln!("");
-    eprintln!("Commands (Full Word | Short Alias | Description):");
-    eprintln!("  run        | -r | Run a .jam file (auto-loads config & .jamc)");
-    eprintln!("  dev        | -d | Run with hot reload on save");
-    eprintln!("  check      | -k | Check syntax, types, and route bindings");
-    eprintln!("  test       | -t | Run unit tests");
-    eprintln!("  format     | -f | Format a .jam file");
-    eprintln!("  lint       | -n | Run static analysis checks");
-    eprintln!("  build      | -b | Compile .jamc, --native, or --bundle executable");
-    eprintln!("  clean      | -c | Clean .jamc caches (or 'clean install [--skip-tests]')");
-    eprintln!("  list       | -l | List workspace files, dependencies, and plugins");
-    eprintln!("  update     | -u | Restore/update packages from xiao.toml");
-    eprintln!("  doctor     | -o | Check environment & project health");
-    eprintln!("  init       |    | Create a new backend project");
-    eprintln!("  get / add  |    | Install a .jam package or WASM plugin");
-    eprintln!("  install    |    | Install dependencies & plugins from xiao.toml");
-    eprintln!("  remove     |    | Remove a package");
-    eprintln!("  migrate    |    | Manage SQL migrations (up|down|status)");
-    eprintln!("  dockerfile |    | Generate Dockerfile");
-    eprintln!("  lsp        |    | Start Language Server");
-    eprintln!("  repl       |    | Start interactive REPL");
-    eprintln!("  setup      |    | Install xiao into your user PATH");
-    eprintln!("  version    | -v | Show version");
-    eprintln!("  help       | -h | Show this help");
+    eprintln!("Commands:");
+    eprintln!("  run        (-r)  Run a .jam file (auto-loads config & .jamc)");
+    eprintln!("  dev        (-d)  Run with hot reload on save");
+    eprintln!("  check      (-k)  Check syntax, types, and route bindings");
+    eprintln!("  test       (-t)  Run unit tests");
+    eprintln!("  format     (-f)  Format a .jam file");
+    eprintln!("  lint       (-n)  Run static analysis checks");
+    eprintln!("  build      (-b)  Compile .jamc, --native, or --bundle executable");
+    eprintln!("  clean      (-c)  Clean .jamc caches (combine with -i to install)");
+    eprintln!("  list       (-l)  List workspace files, dependencies, and plugins");
+    eprintln!("  update     (-u)  Restore/update packages from xiao.toml");
+    eprintln!("  doctor     (-o)  Check environment & project health");
+    eprintln!("  init             Create a new backend project");
+    eprintln!("  get / add        Install a .jam package or WASM plugin");
+    eprintln!("  install    (-i)  Install dependencies & plugins from xiao.toml");
+    eprintln!("  remove           Remove a package");
+    eprintln!("  migrate          Manage SQL migrations (up|down|status)");
+    eprintln!("  dockerfile       Generate Dockerfile");
+    eprintln!("  lsp              Start Language Server");
+    eprintln!("  repl             Start interactive REPL");
+    eprintln!("  setup            Install xiao into your user PATH");
+    eprintln!("  version    (-v)  Show version");
+    eprintln!("  help       (-h)  Show this help");
     eprintln!("");
     eprintln!("Cross-Shell Environment Flags (Bash, WSL, PowerShell, CMD):");
     eprintln!("  -p, --profile <name>      Load config/app-<name>.yml");
@@ -1124,11 +1125,25 @@ fn is_installed_in_default_dir() -> bool {
     target.exists()
 }
 
+fn render_progress(percent: u8, label: &str) {
+    use std::io::{self, Write};
+    let pct = percent.min(100);
+    let width = 24usize;
+    let filled = (pct as usize * width) / 100;
+    let empty = width - filled;
+    let bar: String = "#".repeat(filled) + &".".repeat(empty);
+    print!("\r[{}] {:>3}%  {:<42}", bar, pct, label);
+    let _ = io::stdout().flush();
+}
+
 fn install_self() -> Result<String, String> {
+    use std::io::{Read, Write};
     let current_exe = std_env::current_exe()
         .map_err(|e| format!("Could not locate the current executable: {}", e))?;
     let install_dir = default_install_dir()
         .ok_or_else(|| "Could not determine your home directory.".to_string())?;
+
+    render_progress(5, "Creating install folder...");
     fs::create_dir_all(&install_dir)
         .map_err(|e| format!("Could not create '{}': {}", install_dir.display(), e))?;
 
@@ -1138,9 +1153,33 @@ fn install_self() -> Result<String, String> {
     let bin_name = "xiao";
 
     let dest = install_dir.join(bin_name);
+    render_progress(15, &format!("Copying {}...", bin_name));
     if current_exe != dest {
-        fs::copy(&current_exe, &dest)
-            .map_err(|e| format!("Could not copy to '{}': {}", dest.display(), e))?;
+        let mut src = fs::File::open(&current_exe)
+            .map_err(|e| format!("Could not open '{}': {}", current_exe.display(), e))?;
+        let total_size = src.metadata().map(|m| m.len()).unwrap_or(0);
+        let mut dst = fs::File::create(&dest)
+            .map_err(|e| format!("Could not create '{}': {}", dest.display(), e))?;
+
+        let mut buf = [0u8; 65536];
+        let mut copied: u64 = 0;
+        loop {
+            let n = src
+                .read(&mut buf)
+                .map_err(|e| format!("Read error while copying: {}", e))?;
+            if n == 0 {
+                break;
+            }
+            dst.write_all(&buf[..n])
+                .map_err(|e| format!("Write error while copying: {}", e))?;
+            copied += n as u64;
+            if total_size > 0 {
+                let pct = 15 + ((copied * 65) / total_size) as u8;
+                render_progress(pct.min(80), &format!("Copying {}...", bin_name));
+            }
+        }
+        dst.flush()
+            .map_err(|e| format!("Flush error while copying: {}", e))?;
     }
 
     #[cfg(unix)]
@@ -1156,26 +1195,67 @@ fn install_self() -> Result<String, String> {
 
     #[cfg(windows)]
     {
-        let dir_str = install_dir.to_string_lossy().replace('\'', "''");
-        let ps_script = format!(
-            "$d = '{0}'; $p = [Environment]::GetEnvironmentVariable('Path', 'User'); \
-             if (-not $p) {{ $p = '' }}; \
-             $parts = $p -split ';' | Where-Object {{ $_ -ne '' }}; \
-             if ($parts -notcontains $d) {{ \
-               $newPath = ($parts + $d) -join ';'; \
-               [Environment]::SetEnvironmentVariable('Path', $newPath, 'User') \
-             }}",
-            dir_str
-        );
-        let status = process::Command::new("powershell")
-            .args(["-NoProfile", "-Command", &ps_script])
-            .status()
-            .map_err(|e| format!("Failed to update Windows PATH: {}", e))?;
-        if !status.success() {
-            return Err("Could not update your Windows User PATH automatically.".to_string());
+        render_progress(85, "Updating Windows PATH...");
+        let dir_str = install_dir.to_string_lossy().to_string();
+
+        // Read HKCU\Environment\Path quickly using reg.exe (avoids slow PowerShell startup)
+        let query = process::Command::new("reg")
+            .args(["query", "HKCU\\Environment", "/v", "Path"])
+            .output();
+        let existing_path = match query {
+            Ok(out) if out.status.success() => {
+                let text = String::from_utf8_lossy(&out.stdout);
+                text.lines()
+                    .find_map(|line| {
+                        let trimmed = line.trim();
+                        if trimmed.starts_with("Path") || trimmed.starts_with("PATH") {
+                            if let Some(idx) = trimmed.find("REG_") {
+                                let after_type = &trimmed[idx..];
+                                let mut parts = after_type.splitn(2, char::is_whitespace);
+                                let _ty = parts.next();
+                                return parts.next().map(|s| s.trim().to_string());
+                            }
+                        }
+                        None
+                    })
+                    .unwrap_or_default()
+            }
+            _ => String::new(),
+        };
+
+        let mut parts: Vec<String> = existing_path
+            .split(';')
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        let already_in_path = parts.iter().any(|p| p.eq_ignore_ascii_case(&dir_str));
+        if !already_in_path {
+            parts.push(dir_str.clone());
+            let new_path = parts.join(";");
+            let status = process::Command::new("reg")
+                .args([
+                    "add",
+                    "HKCU\\Environment",
+                    "/v",
+                    "Path",
+                    "/t",
+                    "REG_EXPAND_SZ",
+                    "/d",
+                    &new_path,
+                    "/f",
+                ])
+                .stdout(process::Stdio::null())
+                .stderr(process::Stdio::null())
+                .status()
+                .map_err(|e| format!("Failed to update Windows PATH: {}", e))?;
+            if !status.success() {
+                return Err("Could not update your Windows User PATH automatically.".to_string());
+            }
         }
+        render_progress(100, "Done!");
+        println!();
         return Ok(format!(
-            "Installed Xiaolang to {}\nAdded {} to your User PATH.\n\nNext step: Close this window, open a NEW Command Prompt or PowerShell, and type:\n  xiao -v",
+            "\nInstallation complete!\n  Location : {}\n  PATH     : {}\n\nNext step: Close this window, open a NEW Command Prompt or PowerShell, and type:\n  xiao -v",
             dest.display(),
             install_dir.display()
         ));
@@ -1183,8 +1263,10 @@ fn install_self() -> Result<String, String> {
 
     #[cfg(not(windows))]
     {
+        render_progress(100, "Done!");
+        println!();
         Ok(format!(
-            "Installed Xiaolang to {}\nIf '{}' is not in your PATH, add this line to ~/.bashrc or ~/.zshrc:\n  export PATH=\"{}:$PATH\"",
+            "\nInstallation complete!\n  Location: {}\nIf '{}' is not in your PATH, add this line to ~/.bashrc or ~/.zshrc:\n  export PATH=\"{}:$PATH\"",
             dest.display(),
             install_dir.display(),
             install_dir.display()

@@ -1,6 +1,6 @@
 # `class`, `create`, `make`, `extends`, and `super`
 
-Xiaolang supports true Object-Oriented Programming with plain-English keywords: `class`, `create` (constructor), `make` (instantiation), `extends` (inheritance), and `super` (parent reference).
+Xiaolang supports Object-Oriented Programming with `class`, `create` (constructor), `make` (instantiation), `extends` (inheritance), and `super` (parent reference).
 
 ## Defining & Instantiating a Class
 

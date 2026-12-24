@@ -20,9 +20,9 @@ test("user service returns mocked user", function() {
 })
 ```
 
-## `xiao` CLI Commands & Aliases
+## `xiao` CLI Commands
 
-| Command | Alias | Description |
+| Command | Flag | Description |
 | :--- | :---: | :--- |
 | `xiao run <file.jam>` | `-r` | Auto-loads config & `.jamc` cache and runs `<file.jam>` |
 | `xiao dev [entry.jam]` | `-d` | Hot-reloading dev server watching `.jam`, `.env`, and `config/app*.yml` |
@@ -31,13 +31,13 @@ test("user service returns mocked user", function() {
 | `xiao format <file.jam>` | `-f` | Formats `.jam` source files |
 | `xiao lint [path]` | `-n` | Runs static analysis (unused vars, hardcoded secrets, raw SQL, etc.) |
 | `xiao build [--native\|--bundle] <file.jam>` | `-b` | Compiles `.jamc` bytecode cache, native artifact, or standalone single-exe bundle |
-| `xiao clean [install [--skip-tests]]` | `-c` | Cleans `.jamc` caches (or clean + install + check + test) |
+| `xiao clean [-i] [--skip-tests]` | `-c` | Cleans `.jamc` caches (combine `-c -i` for clean + install) |
 | `xiao list` | `-l` | Lists workspace `.jam` files, `[dependencies]`, and `[plugins]` |
 | `xiao update` | `-u` | Restores/updates packages from `xiao.toml` |
 | `xiao doctor` | `-o` | Checks `xiao`, `git`, `xiao.toml`, and config health |
 | `xiao init <name> [--template <t>]` | — | Scaffolds `basic`, `rest-api`, `redis-api`, `worker`, or `microservice` |
 | `xiao get [<lang>] <repo[@ver]>` / `add` | — | Installs a pure `.jam` package or cross-language WASM plugin |
-| `xiao install` / `remove <repo>` | — | Restores or removes packages in `.xiao_packages/` |
+| `xiao install` / `remove <repo>` | `-i` | Restores or removes packages in `.xiao_packages/` |
 | `xiao migrate <up\|down\|status> [db]` | — | Applies or reverts SQL migrations |
 | `xiao dockerfile` / `lsp` / `repl` | — | Generates Dockerfile, starts LSP, or opens REPL |
 | `xiao version` / `help` | `-v` / `-h` | Prints CLI version or command help |

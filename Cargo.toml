@@ -1,8 +1,8 @@
 [package]
 name = "xiaolang"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
-description = "Xiaolang (.jam) — Human-friendly, standalone, backend-first programming language"
+description = "Xiaolang (.jam) — Standalone, backend-first programming language"
 
 [[bin]]
 name = "xiao"

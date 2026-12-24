@@ -5,7 +5,7 @@ Build REST APIs and WebSockets with `server.*`, route decorators, parameter bind
 ## Route Decorators & Parameter Binding
 
 - Routes: `@Get("/path")`, `@Create("/path")`, `@Update("/path/{id}")`, `@Delete("/path/{id}")`, `@Live("/ws/path")`
-- Parameter Binding: `@PathVariable("id")` (short alias `@Path("id")`), `@Param("search")` (short alias `@Query("search")`), `@Header("X-Request-Id")`, `@Bearer`, `@Body`, `@Valid(DtoClass)`
+- Parameter Binding: `@PathVariable("id")` (or `@Path("id")`), `@Param("search")` (or `@Query("search")`), `@Header("X-Request-Id")`, `@Bearer`, `@Body`, `@Valid(DtoClass)`
 - Response Control: `@Message("Custom message")`, `@RawResponse`, `@Version("v1")`, `@Summary("...")`, `@Tag("...")`
 
 > **Note:** Xiaolang enforces `{pathVar}` placeholders in route URLs (using `:id` fails fast with a helpful error) and cross-checks `@PathVariable` bindings at compile time (`xiao check`).
