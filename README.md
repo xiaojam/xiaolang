@@ -25,7 +25,11 @@ Zero external language runtimes required—`xiao` compiles to a single native bi
 curl -fsSL https://raw.githubusercontent.com/xiaojam/xiaolang/main/scripts/install.sh | bash
 ```
 
-### Windows (PowerShell)
+### Windows (Easiest — No Terminal Needed)
+1. Download **`xiao-windows-amd64-setup.exe`** from [GitHub Releases](https://github.com/xiaojam/xiaolang/releases/latest) and double-click it (**Next → Next → Finish**).
+2. *(Or download **`xiao-windows-amd64.exe`**, double-click it, and press **Enter** — it will install itself automatically!)*
+
+Or via PowerShell (1-liner):
 ```powershell
 irm https://raw.githubusercontent.com/xiaojam/xiaolang/main/scripts/install.ps1 | iex
 ```

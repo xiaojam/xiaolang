@@ -1,6 +1,8 @@
-# Rust build artifacts
+# Rust build artifacts & Xiaolang caches
 target/
 Cargo.lock
+*.jamc
+.xiao_packages/
 
 # Local databases & environment files
 *.db

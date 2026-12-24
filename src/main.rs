@@ -164,8 +164,8 @@ fn main() {
     }
     let raw_args: Vec<String> = std_env::args().collect();
     if raw_args.len() < 2 {
-        print_usage();
-        process::exit(1);
+        interactive_welcome();
+        return;
     }
 
     let parsed = match parse_cli_flags(&raw_args[1..]) {
@@ -380,6 +380,15 @@ fn main() {
         }
         "repl" => {
             repl::run_repl();
+        }
+        "setup" | "install-self" => {
+            match install_self() {
+                Ok(msg) => println!("{}", msg),
+                Err(e) => {
+                    eprintln!("Setup error: {}", e);
+                    process::exit(1);
+                }
+            }
         }
         "add" | "get" => {
             match pkg::add_from_args(&parsed.positional) {
@@ -1082,6 +1091,7 @@ fn print_usage() {
     eprintln!("  dockerfile |    | Generate Dockerfile");
     eprintln!("  lsp        |    | Start Language Server");
     eprintln!("  repl       |    | Start interactive REPL");
+    eprintln!("  setup      |    | Install xiao into your user PATH");
     eprintln!("  version    | -v | Show version");
     eprintln!("  help       | -h | Show this help");
     eprintln!("");
@@ -1090,4 +1100,179 @@ fn print_usage() {
     eprintln!("  -e, --env <KEY=VALUE>     Override any setting (repeatable)");
     eprintln!("      --port <num>          Override server.port / PORT");
     eprintln!("  Example: xiao run app.jam -p prod -e LOG_LEVEL=debug --port 9090");
+}
+
+fn default_install_dir() -> Option<std::path::PathBuf> {
+    #[cfg(windows)]
+    {
+        std_env::var_os("USERPROFILE").map(|p| std::path::PathBuf::from(p).join(".xiao").join("bin"))
+    }
+    #[cfg(not(windows))]
+    {
+        std_env::var_os("HOME").map(|p| std::path::PathBuf::from(p).join(".local").join("bin"))
+    }
+}
+
+fn is_installed_in_default_dir() -> bool {
+    let Some(dir) = default_install_dir() else {
+        return false;
+    };
+    #[cfg(windows)]
+    let target = dir.join("xiao.exe");
+    #[cfg(not(windows))]
+    let target = dir.join("xiao");
+    target.exists()
+}
+
+fn install_self() -> Result<String, String> {
+    let current_exe = std_env::current_exe()
+        .map_err(|e| format!("Could not locate the current executable: {}", e))?;
+    let install_dir = default_install_dir()
+        .ok_or_else(|| "Could not determine your home directory.".to_string())?;
+    fs::create_dir_all(&install_dir)
+        .map_err(|e| format!("Could not create '{}': {}", install_dir.display(), e))?;
+
+    #[cfg(windows)]
+    let bin_name = "xiao.exe";
+    #[cfg(not(windows))]
+    let bin_name = "xiao";
+
+    let dest = install_dir.join(bin_name);
+    if current_exe != dest {
+        fs::copy(&current_exe, &dest)
+            .map_err(|e| format!("Could not copy to '{}': {}", dest.display(), e))?;
+    }
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut perms = fs::metadata(&dest)
+            .map_err(|e| format!("Could not read permissions: {}", e))?
+            .permissions();
+        perms.set_mode(0o755);
+        fs::set_permissions(&dest, perms)
+            .map_err(|e| format!("Could not mark executable: {}", e))?;
+    }
+
+    #[cfg(windows)]
+    {
+        let dir_str = install_dir.to_string_lossy().replace('\'', "''");
+        let ps_script = format!(
+            "$d = '{0}'; $p = [Environment]::GetEnvironmentVariable('Path', 'User'); \
+             if (-not $p) {{ $p = '' }}; \
+             $parts = $p -split ';' | Where-Object {{ $_ -ne '' }}; \
+             if ($parts -notcontains $d) {{ \
+               $newPath = ($parts + $d) -join ';'; \
+               [Environment]::SetEnvironmentVariable('Path', $newPath, 'User') \
+             }}",
+            dir_str
+        );
+        let status = process::Command::new("powershell")
+            .args(["-NoProfile", "-Command", &ps_script])
+            .status()
+            .map_err(|e| format!("Failed to update Windows PATH: {}", e))?;
+        if !status.success() {
+            return Err("Could not update your Windows User PATH automatically.".to_string());
+        }
+        return Ok(format!(
+            "Installed Xiaolang to {}\nAdded {} to your User PATH.\n\nNext step: Close this window, open a NEW Command Prompt or PowerShell, and type:\n  xiao -v",
+            dest.display(),
+            install_dir.display()
+        ));
+    }
+
+    #[cfg(not(windows))]
+    {
+        Ok(format!(
+            "Installed Xiaolang to {}\nIf '{}' is not in your PATH, add this line to ~/.bashrc or ~/.zshrc:\n  export PATH=\"{}:$PATH\"",
+            dest.display(),
+            install_dir.display(),
+            install_dir.display()
+        ))
+    }
+}
+
+fn pause_before_exit() {
+    use std::io::{self, Write};
+    print!("\nPress Enter to exit...");
+    let _ = io::stdout().flush();
+    let mut dummy = String::new();
+    let _ = io::stdin().read_line(&mut dummy);
+}
+
+fn interactive_welcome() {
+    use std::io::{self, IsTerminal, Write};
+    if !io::stdin().is_terminal() {
+        print_usage();
+        return;
+    }
+
+    let already_installed = is_installed_in_default_dir();
+    println!("==================================================");
+    println!("  Welcome to Xiaolang v{}!", VERSION);
+    println!("==================================================");
+    println!();
+
+    if !already_installed {
+        println!("Xiaolang is not installed on this computer yet.");
+        println!();
+        println!("What would you like to do?");
+        println!("  [1] Install Xiaolang now (recommended - lets you run 'xiao' anywhere)");
+        println!("  [2] Try Xiaolang Playground (interactive mode)");
+        println!("  [3] Show all commands");
+        println!("  [4] Exit");
+        println!();
+        print!("Choose (1-4) and press Enter [1]: ");
+        let _ = io::stdout().flush();
+
+        let mut choice = String::new();
+        if io::stdin().read_line(&mut choice).is_err() {
+            return;
+        }
+        match choice.trim() {
+            "" | "1" => {
+                println!();
+                match install_self() {
+                    Ok(msg) => println!("{}", msg),
+                    Err(e) => eprintln!("Setup failed: {}", e),
+                }
+                pause_before_exit();
+            }
+            "2" => {
+                println!();
+                repl::run_repl();
+            }
+            "3" => {
+                println!();
+                print_usage();
+                pause_before_exit();
+            }
+            _ => {}
+        }
+    } else {
+        println!("What would you like to do?");
+        println!("  [1] Start Xiaolang Playground (interactive mode)");
+        println!("  [2] Show all commands");
+        println!("  [3] Exit");
+        println!();
+        print!("Choose (1-3) and press Enter [1]: ");
+        let _ = io::stdout().flush();
+
+        let mut choice = String::new();
+        if io::stdin().read_line(&mut choice).is_err() {
+            return;
+        }
+        match choice.trim() {
+            "" | "1" => {
+                println!();
+                repl::run_repl();
+            }
+            "2" => {
+                println!();
+                print_usage();
+                pause_before_exit();
+            }
+            _ => {}
+        }
+    }
 }
