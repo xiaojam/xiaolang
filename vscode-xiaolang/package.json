@@ -1,0 +1,34 @@
+{
+  "name": "xiaolang",
+  "displayName": "Xiaolang (.jam)",
+  "description": "Human-friendly Xiaolang syntax highlighting, snippets, and Language Server",
+  "version": "1.0.0",
+  "publisher": "xiaojam",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Programming Languages"],
+  "activationEvents": ["onLanguage:xiaolang"],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "xiaolang",
+        "aliases": ["Xiaolang", "xiaolang"],
+        "extensions": [".jam"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "xiaolang",
+        "scopeName": "source.jam",
+        "path": "./syntaxes/xiaolang.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "xiaolang",
+        "path": "./snippets/xiaolang.json"
+      }
+    ]
+  }
+}

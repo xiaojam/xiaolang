@@ -1,0 +1,136 @@
+// examples/api.jam — Complete Runnable REST API
+// Run with: xiao run examples/api.jam
+// Swagger UI: http://localhost:8080/docs | Metrics: http://localhost:8080/metrics
+
+fixed PORT = toNumber(settings.get("PORT", "8080"))
+fixed DB_PATH = settings.get("DATABASE_PATH", "xiao.db")
+fixed JWT_SECRET = secret(settings.get("SECRET_KEY", "dev-secret-change-me"))
+
+enum Role { ADMIN, MEMBER }
+
+@Entity
+@Table("users")
+@SoftDelete
+@Data
+@EmptyConstructor
+class User {
+    @Id
+    @GeneratedUuid
+    set id: text
+
+    @NotBlank
+    set name: text
+
+    @Column({ name: "email", creatable: true, updatable: false, nullable: false })
+    @Required
+    @Email
+    @Unique
+    set email: text
+
+    set role: text
+
+    set passwordHash: secret
+
+    @CreatedAt
+    set createdAt: text
+}
+
+dto CreateUserDto {
+    @NotBlank @Size(2, 60) name: text,
+    @Required @Email email: text,
+    @Required @Min(6) password: text,
+    role: text = "MEMBER"
+}
+
+dto UserResponseDto {
+    id: text,
+    name: text,
+    email: text,
+    role: text,
+    @DateFormat("yyyy-MM-dd") createdAt: text
+}
+
+mapper UserMapper from User to UserResponseDto {
+    ignore passwordHash
+}
+
+repository UserRepository for User {}
+
+database.open(DB_PATH)
+database.syncSchema(User)
+
+server.cors({
+    origins: ["*"],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    headers: ["Content-Type", "Authorization"],
+    credentials: false
+})
+
+server.onError(function(err, req) {
+    log.error("api_error", { reqId: req.id, type: err.type, error: err.message })
+    return toJson({ status: "error", message: err.message, data: null, error: { type: err.type, reqId: req.id } }, 500)
+})
+
+server.use(function(req) {
+    log.info("http_request", { reqId: req.id, method: req.method, path: req.path })
+    return null
+})
+
+@Tag("System")
+@Get("/health")
+@Message("API is healthy")
+function health(req) {
+    return { status: "ok", engine: "Xiaolang VM" }
+}
+
+@Tag("Auth")
+@Create("/auth/demo-token")
+@Message("Demo JWT generated")
+function demoToken(req) {
+    fixed token = security.signJwt({ sub: "demo-admin", role: "ADMIN" }, JWT_SECRET)
+    return { token: token }
+}
+
+@Tag("Users")
+@Get("/users")
+@Message("Users retrieved")
+function listUsers(@Param("page") page: number = 1, @Param("limit") limit: number = 10) {
+    return UserRepository.findPage(page, limit, { sortBy: "name", order: "asc" })
+}
+
+@Tag("Users")
+@Get("/users/{id}")
+function getUser(@PathVariable("id") id: text) {
+    fixed user = UserRepository.findById(id)
+    if user is null {
+        return toJson({ status: "error", message: "User not found", data: null, error: { code: "NOT_FOUND" } }, 404)
+    }
+    return UserMapper.map(user)
+}
+
+@Tag("Users")
+@Create("/users")
+@Message("User created")
+function createUser(@Body @Valid input: CreateUserDto) {
+    fixed user = make User()
+    user.setName(input.name)
+    user.setEmail(input.email)
+    user.setRole(input.role ?? "MEMBER")
+    user.setPasswordHash(secret(security.hashPassword(input.password)))
+    UserRepository.save(user)
+    return UserMapper.map(user)
+}
+
+@Tag("Users")
+@Delete("/users/{id}")
+@Message("User deleted")
+function deleteUser(@PathVariable("id") id: text, @Bearer token: text) {
+    fixed claims = security.verifyJwt(token, JWT_SECRET)
+    security.requireRole(claims, "ADMIN")
+    UserRepository.deleteById(id)
+    return { deletedId: id }
+}
+
+show("Starting Xiaolang Enterprise API on port ${PORT}...")
+show("Swagger UI available at http://localhost:${PORT}/docs")
+server.listen(PORT)

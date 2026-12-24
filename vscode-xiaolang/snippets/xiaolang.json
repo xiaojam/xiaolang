@@ -1,0 +1,32 @@
+{
+  "Function": {
+    "prefix": "function",
+    "body": ["function ${1:name}(${2:param}) {", "\t${0}", "}"],
+    "description": "Create a Xiaolang function"
+  },
+  "For Range Loop": {
+    "prefix": "forfrom",
+    "body": ["for ${1:i} from ${2:1} to ${3:5} {", "\t${0}", "}"],
+    "description": "Loop from start to end"
+  },
+  "For Each Loop": {
+    "prefix": "foreach",
+    "body": ["for each ${1:item} in ${2:items} {", "\t${0}", "}"],
+    "description": "Loop over each item in a list"
+  },
+  "Try Catch": {
+    "prefix": "try",
+    "body": ["try {", "\t${1}", "} catch ${2:err} {", "\tshow(${2:err}.message)", "}"],
+    "description": "Handle errors with catch"
+  },
+  "Typed Try Catch": {
+    "prefix": "trytyped",
+    "body": ["try {", "\t${1}", "} catch ${2:DatabaseError} as ${3:err} {", "\tshow(${3:err}.message)", "} catch ${3:err} {", "\tshow(${3:err}.message)", "}"],
+    "description": "Handle typed and fallback errors"
+  },
+  "GET Route": {
+    "prefix": "@Get",
+    "body": ["@Get(\"/${1:path}\")", "function ${2:handler}(req) {", "\treturn toJson({ ok: true }, 200)", "}"],
+    "description": "Define an HTTP GET endpoint"
+  }
+}

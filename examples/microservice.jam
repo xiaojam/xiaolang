@@ -1,0 +1,107 @@
+// examples/microservice.jam — Production Backend Showcase (Runnable & Testable)
+// Run server: xiao run examples/microservice.jam
+// Run tests:  xiao test examples/microservice.jam
+
+fixed PORT = toNumber(settings.get("PORT", "8080"))
+fixed DB_PATH = settings.get("DATABASE_PATH", "microservice.db")
+
+database.pool({ url: DB_PATH, maxSize: 8 })
+database.execute(
+    "CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL, amount INTEGER NOT NULL)",
+    []
+)
+
+cache.connect("memory://local")
+messages.connect("memory://broker")
+
+server.rateLimit(120, 60)
+server.idempotent()
+
+server.onError(function(err, req) {
+    log.error("unhandled_error", { reqId: req.id, type: err.type, message: err.message })
+    return toJson({ error: err.message, type: err.type, reqId: req.id }, 500)
+})
+
+server.use(function(req) {
+    log.info("incoming_request", { reqId: req.id, method: req.method, path: req.path })
+    return null
+})
+
+@Get("/health")
+function health(req) {
+    return toJson({ status: "ok", reqId: req.id }, 200)
+}
+
+@Create("/orders")
+@Transactional
+function createOrder(req) {
+    try {
+        fixed body = fromJson(req.body)
+        fixed check = validate(body, {
+            item: "required|text|not_blank",
+            amount: "required|number|minimum:1"
+        })
+        if not check.ok {
+            return toJson({ error: "Invalid order", details: check.errors }, 400)
+        }
+
+        cache.lock("order:${body.item}", 5 seconds, function() {
+            database.execute("INSERT INTO orders (item, amount) VALUES (?, ?)", [body.item, body.amount])
+        })
+
+        cache.set("last_order", body, 1 minute)
+        fixed msgId = messages.publish("orders.created", body)
+        messages.done("orders.created", msgId)
+        return toJson({ status: "created", messageId: msgId }, 201)
+    } catch JsonError as err {
+        return toJson({ error: "Invalid JSON: ${err.message}" }, 400)
+    } catch DatabaseError as err {
+        return toJson({ error: err.message }, 500)
+    }
+}
+
+@Get("/orders/export.csv")
+function exportOrders(req) {
+    fixed rows = database.query("SELECT id, item, amount FROM orders ORDER BY id DESC", [])
+    return report.csv("orders.csv", rows)
+}
+
+@Create("/upload")
+function uploadFile(req) {
+    if req.files is empty {
+        return toJson({ error: "No files uploaded" }, 400)
+    }
+    fixed f = req.files[0]
+    fixed url = storage.upload(f.filename, f.bytes, f.contentType)
+    return toJson({ uploaded: f.filename, size: f.size, url: url }, 201)
+}
+
+@Get("/external-ping")
+@CircuitBreaker(3, 15 seconds)
+function externalPing(req) {
+    try {
+        fixed resp = web.get("http://localhost:${PORT}/health", {
+            timeoutMs: 2000,
+            retries: 1,
+            backoffMs: 100,
+            headers: { "X-Request-ID": req.id }
+        })
+        return toJson({ upstreamStatus: resp.status, attempts: resp.attempts, durationMs: resp.durationMs }, 200)
+    } catch HttpError as err {
+        return toJson({ error: err.message }, 502)
+    }
+}
+
+@Schedule("*/5 * * * *")
+function cleanupJob() {
+    log.info("scheduled_cleanup", { status: "ok" })
+}
+
+test("order validation and collections work", function() {
+    fixed v = validate({ item: "Book", amount: 2 }, { item: "required|not_blank", amount: "required|number|minimum:1" })
+    assertTrue(v.ok)
+    assertEquals(1 + 1, 2)
+    assertEquals(bigDecimal.of("0.1") + bigDecimal.of("0.2"), bigDecimal.of("0.3"))
+})
+
+server.listen(PORT)

@@ -1,0 +1,37 @@
+[package]
+name = "xiaolang"
+version = "1.0.0"
+edition = "2021"
+description = "Xiaolang (.jam) — Human-friendly, standalone, backend-first programming language"
+
+[[bin]]
+name = "xiao"
+path = "src/main.rs"
+
+[features]
+default = ["fast-alloc"]
+fast-alloc = ["mimalloc"]
+jit = ["cranelift-codegen", "cranelift-frontend", "cranelift-jit", "cranelift-module"]
+wasm = ["wasmi"]
+mysql = []
+mongo = []
+kafka = []
+oracle = []
+
+[dependencies]
+rusqlite = { version = "0.32", features = ["bundled"] }
+postgres = "0.19"
+regex = "1"
+mimalloc = { version = "0.1", default-features = false, optional = true }
+cranelift-codegen = { version = "0.111", optional = true }
+cranelift-frontend = { version = "0.111", optional = true }
+cranelift-jit = { version = "0.111", optional = true }
+cranelift-module = { version = "0.111", optional = true }
+wasmi = { version = "0.31", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

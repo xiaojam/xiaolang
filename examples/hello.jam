@@ -1,0 +1,116 @@
+// examples/hello.jam — Complete Beginner-Friendly Xiaolang Showcase
+// Run with: xiao run examples/hello.jam
+
+fixed appName: text = "Xiaolang"
+show("Welcome to ${appName}!")
+
+// 1. Natural Loops: `for i from 1 to 5` & `repeat N times`
+for i from 1 to 5 {
+    set stars = ""
+    repeat i times {
+        stars = stars + "*"
+    }
+    show(stars)
+}
+
+// 2. Clean Enum, Interface, Access Modifiers & OOP
+enum Role { ADMIN, MEMBER, GUEST }
+
+interface Greeter {
+    function greet(): text
+}
+
+class User implements Greeter {
+    public set name: text
+    public set role: Role
+    private set token: secret
+
+    create(name: text, role: Role = Role.MEMBER) {
+        this.name = name
+        this.role = role
+        this.token = secret("demo-secret-token")
+    }
+
+    override function greet(): text {
+        return "Hello ${this.name} (${this.role})"
+    }
+
+    function getMaskedToken(): secret {
+        return this.token
+    }
+}
+
+fixed user = make User("Budi", Role.ADMIN)
+show(user.greet())
+show("user is User? ${user is User}")
+show("Masked secret: ${user.getMaskedToken()}")
+
+// 3. Match Expression & Single-Line `if ... else`
+fixed permission = match user.role {
+    Role.ADMIN => "Full access",
+    Role.MEMBER => "Standard access",
+    else => "Read-only"
+}
+show("Permission: ${permission}")
+fixed userLabel = "Active" if user.name is not blank else "Unnamed"
+show("Label: ${userLabel}")
+
+// 4. Distinct `null`, `empty`, and `blank` + Safe Navigation (`maybe`, `?.`, `??`)
+set missing = null
+set spaces = "   "
+show("missing is null? ${missing is null}")
+show("missing is empty? ${missing is empty}")
+show("spaces is empty? ${spaces is empty}")
+show("spaces is blank? ${spaces is blank}")
+
+fixed profile = { name: "Siti", address: null }
+fixed cityText = maybe profile.address.city or "Unknown"
+fixed zipText = profile?.address?.zip ?? "00000"
+show("City (maybe): ${cityText}")
+show("Zip (?. / ??): ${zipText}")
+
+// 5. Exact Financial Math (`bigDecimal`) & Date/Time
+fixed price = bigDecimal.of("19.99")
+fixed tax = (price * bigDecimal.of("0.11")).round(2, "halfUp")
+fixed subText = price.toText()
+fixed taxText = tax.toText()
+fixed todayText = date.today().toText()
+show("Subtotal: ${subText}, Tax: ${taxText}, Today: ${todayText}")
+
+// 6. Standard Collections (`orderedMap`, `set`, `queue`, `stack`, `priorityQueue`)
+set scores = orderedMap.of({ Budi: 95, Siti: 88 })
+scores.set("Andi", 92)
+show("Ordered keys: ${scores.keys()}")
+
+fixed a = set.of([1, 2, 3])
+fixed b = set.of([3, 4, 5])
+show("Set union: ${a.union(b).toList()}")
+
+set q = queue.of(["first", "second"])
+show("Queue next: ${q.dequeue()}")
+
+set pq = priorityQueue.new("min")
+pq.push("Low", 5)
+pq.push("Urgent", 1)
+show("Priority next: ${pq.pop()}")
+
+// 7. Value Conversions, Text Methods & Regex (`pattern.*`)
+fixed numText = (42).toText()
+fixed parsedInt = "100".toNumber()
+fixed hasXiao = "Hello Xiaolang".contains("Xiao")
+fixed validOrder = pattern.test("^ORD-[0-9]+$", "ORD-2026")
+show("Converted: ${numText} and ${parsedInt}")
+show("Contains Xiao? ${hasXiao}")
+show("Valid order code? ${validOrder}")
+
+// 8. Clean Error Handling with Typed `catch` & `finally`
+try {
+    fixed bad = fromJson("{not json}")
+    show(bad)
+} catch JsonError as err {
+    show("JSON error handled: ${err.message}")
+} catch err {
+    show("Other error: ${err.message}")
+} finally {
+    show("Done!")
+}

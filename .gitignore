@@ -1,0 +1,18 @@
+# Rust build artifacts
+target/
+Cargo.lock
+
+# Local databases & environment files
+*.db
+*.db-journal
+*.db-wal
+.env
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+.vscode/
+.idea/
+*.swp
+*.swo

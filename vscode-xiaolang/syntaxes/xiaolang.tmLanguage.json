@@ -1,0 +1,66 @@
+{
+  "scopeName": "source.jam",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#decorators" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#builtins" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.double-slash.jam", "match": "//.*$" },
+        { "name": "comment.block.jam", "begin": "/\\*", "end": "\\*/" }
+      ]
+    },
+    "decorators": {
+      "name": "entity.name.function.decorator.jam",
+      "match": "@[A-Za-z_][A-Za-z0-9_]*\\b"
+    },
+    "strings": {
+      "patterns": [
+        { "name": "string.quoted.double.jam", "begin": "\"", "end": "\"" },
+        { "name": "string.quoted.single.jam", "begin": "'", "end": "'" }
+      ]
+    },
+    "numbers": {
+      "name": "constant.numeric.jam",
+      "match": "\\b\\d+(\\.\\d+)?\\b"
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.jam",
+          "match": "\\b(if|else|while|for|each|repeat|from|to|in|is|not|maybe|or|break|continue|match|return|try|catch|as|finally|throw|spawn|background|wait|sleep)\\b"
+        },
+        {
+          "name": "keyword.declaration.jam",
+          "match": "\\b(class|dto|mapper|repository|enum|abstract|static|shared|override|extends|interface|implements|public|private|protected|function|set|fixed|create|import|from|export)\\b"
+        },
+        {
+          "name": "keyword.operator.new.jam",
+          "match": "\\bmake\\b"
+        },
+        {
+          "name": "variable.language.this.jam",
+          "match": "\\b(this|super)\\b"
+        },
+        {
+          "name": "storage.type.jam",
+          "match": "\\b(number|decimal|text|secret|yesno|list|record)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "name": "constant.language.jam",
+      "match": "\\b(true|false|yes|no|null|nil|empty|blank)\\b"
+    },
+    "builtins": {
+      "name": "support.function.builtin.jam",
+      "match": "\\b(show|toJson|fromJson|textResponse|length|isEmpty|push|pop|toText|toNumber|toDecimal|toYesNo|typeOf|secret|range|input|validate|paginate|parsePageParams|server|database|settings|log|security|messages|web|cache|storage|pattern|fs|time|math|strings)\\b"
+    }
+  }
+}
