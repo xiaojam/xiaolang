@@ -1,18 +1,12 @@
 # Changelog
 
 ## v1.0.3 (2026-12-24)
-- Added Update, Repair, and Uninstall options to the Windows Setup Wizard and `xiao` interactive menu.
-- Added `xiao uninstall` command.
-
-## v1.0.2 (2026-12-24)
-- Separated `clean` (`-c`) and `install` (`-i`) flags (`xiao -c -i` for clean + install).
-- Removed tagline/subtitle text from CLI output and documentation.
-- Bumped version to `1.0.2`.
-
-## v1.0.1 (2026-12-24)
 - Added interactive Welcome & self-installer menu when opening `xiao` without arguments.
 - Added animated percentage progress bar during installation.
 - Added Windows GUI Setup installer (`xiao-windows-amd64-setup.exe`).
+- Added Update, Repair, and Uninstall options to the Windows Setup Wizard and `xiao` interactive menu, plus `xiao uninstall`.
+- Separated `clean` (`-c`) and `install` (`-i`) flags (`xiao -c -i` for clean + install).
+- Cleaned CLI output and documentation phrasing.
 
 ## v1.0.0 (2026-12-24)
 
