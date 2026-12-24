@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.0.3 (2026-12-24)
+- Added Update, Repair, and Uninstall options to the Windows Setup Wizard and `xiao` interactive menu.
+- Added `xiao uninstall` command.
+
 ## v1.0.2 (2026-12-24)
 - Separated `clean` (`-c`) and `install` (`-i`) flags (`xiao -c -i` for clean + install).
 - Removed tagline/subtitle text from CLI output and documentation.

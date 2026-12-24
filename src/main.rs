@@ -391,6 +391,15 @@ fn main() {
                 }
             }
         }
+        "uninstall" => {
+            match uninstall_self() {
+                Ok(msg) => println!("{}", msg),
+                Err(e) => {
+                    eprintln!("Uninstall error: {}", e);
+                    process::exit(1);
+                }
+            }
+        }
         "add" | "get" => {
             match pkg::add_from_args(&parsed.positional) {
                 Ok(msg) => println!("{}", msg),
@@ -1274,6 +1283,114 @@ fn install_self() -> Result<String, String> {
     }
 }
 
+fn default_installed_exe() -> Option<std::path::PathBuf> {
+    let dir = default_install_dir()?;
+    #[cfg(windows)]
+    {
+        Some(dir.join("xiao.exe"))
+    }
+    #[cfg(not(windows))]
+    {
+        Some(dir.join("xiao"))
+    }
+}
+
+fn is_running_from_installed_dir() -> bool {
+    let Ok(cur) = std_env::current_exe() else {
+        return false;
+    };
+    let Some(target) = default_installed_exe() else {
+        return false;
+    };
+    cur == target
+}
+
+fn uninstall_self() -> Result<String, String> {
+    let Some(dir) = default_install_dir() else {
+        return Err("Could not determine your home directory.".to_string());
+    };
+    let Some(target) = default_installed_exe() else {
+        return Err("Could not determine install path.".to_string());
+    };
+
+    render_progress(25, "Removing xiao executable...");
+    if target.exists() {
+        // On Windows, if the user runs uninstall from inside the installed exe itself,
+        // rename it to .old first so deletion/replacement doesn't fail with access denied.
+        #[cfg(windows)]
+        {
+            if is_running_from_installed_dir() {
+                let old = dir.join("xiao.old.exe");
+                let _ = fs::remove_file(&old);
+                fs::rename(&target, &old)
+                    .map_err(|e| format!("Could not remove '{}': {}", target.display(), e))?;
+            } else {
+                fs::remove_file(&target)
+                    .map_err(|e| format!("Could not remove '{}': {}", target.display(), e))?;
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            fs::remove_file(&target)
+                .map_err(|e| format!("Could not remove '{}': {}", target.display(), e))?;
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        render_progress(65, "Cleaning Windows PATH...");
+        let dir_str = dir.to_string_lossy().to_string();
+        let query = process::Command::new("reg")
+            .args(["query", "HKCU\\Environment", "/v", "Path"])
+            .output();
+        if let Ok(out) = query {
+            if out.status.success() {
+                let text = String::from_utf8_lossy(&out.stdout);
+                let existing_path = text
+                    .lines()
+                    .find_map(|line| {
+                        let trimmed = line.trim();
+                        if trimmed.starts_with("Path") || trimmed.starts_with("PATH") {
+                            if let Some(idx) = trimmed.find("REG_") {
+                                let after_type = &trimmed[idx..];
+                                let mut parts = after_type.splitn(2, char::is_whitespace);
+                                let _ty = parts.next();
+                                return parts.next().map(|s| s.trim().to_string());
+                            }
+                        }
+                        None
+                    })
+                    .unwrap_or_default();
+                let new_parts: Vec<String> = existing_path
+                    .split(';')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case(&dir_str))
+                    .collect();
+                let new_path = new_parts.join(";");
+                let _ = process::Command::new("reg")
+                    .args([
+                        "add",
+                        "HKCU\\Environment",
+                        "/v",
+                        "Path",
+                        "/t",
+                        "REG_EXPAND_SZ",
+                        "/d",
+                        &new_path,
+                        "/f",
+                    ])
+                    .stdout(process::Stdio::null())
+                    .stderr(process::Stdio::null())
+                    .status();
+            }
+        }
+    }
+
+    render_progress(100, "Uninstalled!");
+    println!();
+    Ok(format!("\nXiaolang has been uninstalled from {}.", dir.display()))
+}
+
 fn pause_before_exit() {
     use std::io::{self, Write};
     print!("\nPress Enter to exit...");
@@ -1290,6 +1407,7 @@ fn interactive_welcome() {
     }
 
     let already_installed = is_installed_in_default_dir();
+    let running_installed = is_running_from_installed_dir();
     println!("==================================================");
     println!("  Welcome to Xiaolang v{}!", VERSION);
     println!("==================================================");
@@ -1331,13 +1449,60 @@ fn interactive_welcome() {
             }
             _ => {}
         }
+    } else if !running_installed {
+        println!("Xiaolang is already installed on this computer.");
+        println!();
+        println!("What would you like to do?");
+        println!("  [1] Update / Repair Xiaolang to v{} (recommended)", VERSION);
+        println!("  [2] Try Xiaolang Playground (interactive mode)");
+        println!("  [3] Uninstall Xiaolang");
+        println!("  [4] Show all commands");
+        println!("  [5] Exit");
+        println!();
+        print!("Choose (1-5) and press Enter [1]: ");
+        let _ = io::stdout().flush();
+
+        let mut choice = String::new();
+        if io::stdin().read_line(&mut choice).is_err() {
+            return;
+        }
+        match choice.trim() {
+            "" | "1" => {
+                println!();
+                match install_self() {
+                    Ok(msg) => println!("{}", msg),
+                    Err(e) => eprintln!("Update failed: {}", e),
+                }
+                pause_before_exit();
+            }
+            "2" => {
+                println!();
+                repl::run_repl();
+            }
+            "3" => {
+                println!();
+                match uninstall_self() {
+                    Ok(msg) => println!("{}", msg),
+                    Err(e) => eprintln!("Uninstall failed: {}", e),
+                }
+                pause_before_exit();
+            }
+            "4" => {
+                println!();
+                print_usage();
+                pause_before_exit();
+            }
+            _ => {}
+        }
     } else {
         println!("What would you like to do?");
         println!("  [1] Start Xiaolang Playground (interactive mode)");
-        println!("  [2] Show all commands");
-        println!("  [3] Exit");
+        println!("  [2] Repair Xiaolang (re-verify install & PATH)");
+        println!("  [3] Uninstall Xiaolang");
+        println!("  [4] Show all commands");
+        println!("  [5] Exit");
         println!();
-        print!("Choose (1-3) and press Enter [1]: ");
+        print!("Choose (1-5) and press Enter [1]: ");
         let _ = io::stdout().flush();
 
         let mut choice = String::new();
@@ -1350,6 +1515,22 @@ fn interactive_welcome() {
                 repl::run_repl();
             }
             "2" => {
+                println!();
+                match install_self() {
+                    Ok(msg) => println!("{}", msg),
+                    Err(e) => eprintln!("Repair failed: {}", e),
+                }
+                pause_before_exit();
+            }
+            "3" => {
+                println!();
+                match uninstall_self() {
+                    Ok(msg) => println!("{}", msg),
+                    Err(e) => eprintln!("Uninstall failed: {}", e),
+                }
+                pause_before_exit();
+            }
+            "4" => {
                 println!();
                 print_usage();
                 pause_before_exit();

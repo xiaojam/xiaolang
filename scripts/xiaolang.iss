@@ -1,10 +1,16 @@
 [Setup]
+AppId={{8F4E2C1A-9B3D-4E7A-A1C2-3D4E5F6A7B8C}
 AppName=Xiaolang
-AppVersion=1.0.2
+AppVersion=1.0.3
 AppPublisher=Xiaolang
 AppPublisherURL=https://github.com/xiaojam/xiaolang
 DefaultDirName={localappdata}\Programs\Xiaolang
 DefaultGroupName=Xiaolang
+UsePreviousAppDir=yes
+UsePreviousGroup=yes
+DisableDirPage=auto
+DisableProgramGroupPage=auto
+CloseApplications=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
 OutputBaseFilename=xiao-windows-amd64-setup
@@ -30,6 +36,59 @@ Root: HKCU; Subkey: "Software\Classes\XiaolangFile\shell\open\command"; ValueTyp
 [Code]
 const
   EnvKey = 'Environment';
+  UninstallRegKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8F4E2C1A-9B3D-4E7A-A1C2-3D4E5F6A7B8C}_is1';
+
+var
+  MaintPage: TInputOptionWizardPage;
+  IsExistingInstall: Boolean;
+  SkipExitConfirm: Boolean;
+
+procedure InitializeWizard();
+begin
+  IsExistingInstall := RegKeyExists(HKCU, UninstallRegKey);
+  if IsExistingInstall then
+  begin
+    MaintPage := CreateInputOptionPage(
+      wpWelcome,
+      'Xiaolang is already installed',
+      'Choose how you want to modify your Xiaolang installation.',
+      'Select an action below and click Next:',
+      True,
+      False
+    );
+    MaintPage.Add('Update / Repair Xiaolang (update xiao.exe and repair PATH)');
+    MaintPage.Add('Uninstall Xiaolang from this computer');
+    MaintPage.SelectedValueIndex := 0;
+  end;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  UninstallExe: string;
+  ResultCode: Integer;
+begin
+  Result := True;
+  if IsExistingInstall and (MaintPage <> nil) and (CurPageID = MaintPage.ID) then
+  begin
+    if MaintPage.SelectedValueIndex = 1 then
+    begin
+      if RegQueryStringValue(HKCU, UninstallRegKey, 'UninstallString', UninstallExe) then
+      begin
+        UninstallExe := RemoveQuotes(UninstallExe);
+        Exec(UninstallExe, '', '', SW_SHOW, ewNoWait, ResultCode);
+      end;
+      SkipExitConfirm := True;
+      WizardForm.Close;
+      Result := False;
+    end;
+  end;
+end;
+
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  if SkipExitConfirm then
+    Confirm := False;
+end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
