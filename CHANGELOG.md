@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.2 (2026-12-24)
+- Separated `clean` (`-c`) and `install` (`-i`) flags (`xiao -c -i` for clean + install).
+- Removed tagline/subtitle text from CLI output and documentation.
+- Bumped version to `1.0.2`.
+
 ## v1.0.1 (2026-12-24)
 - Added interactive Welcome & self-installer menu when opening `xiao` without arguments.
 - Added animated percentage progress bar during installation.

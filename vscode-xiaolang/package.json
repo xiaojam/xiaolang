@@ -2,7 +2,7 @@
   "name": "xiaolang",
   "displayName": "Xiaolang (.jam)",
   "description": "Xiaolang (.jam) syntax highlighting, snippets, and Language Server",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "publisher": "xiaojam",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Programming Languages"],

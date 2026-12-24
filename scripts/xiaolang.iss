@@ -1,6 +1,6 @@
 [Setup]
 AppName=Xiaolang
-AppVersion=1.0.1
+AppVersion=1.0.2
 AppPublisher=Xiaolang
 AppPublisherURL=https://github.com/xiaojam/xiaolang
 DefaultDirName={localappdata}\Programs\Xiaolang
